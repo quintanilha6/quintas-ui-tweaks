@@ -18,6 +18,7 @@ hand with pixel offsets: add an item to `SECTIONS` and the layout stacks it auto
 | **Hide until hover** | 1 | Blizzard frames that hide and fade back in on mouseover. Labels are just the frame name ("Bag bar"). |
 | **Action bars** | 2 | Action buttons, spells on bars, ranks, bar layout, keybind text. |
 | **Group & loot** | 2 | Party/raid tools, markers, loot rolls, loot windows. |
+| **To-do** | 2 | The to-do list window and anything about personal notes or reminders. |
 | **Class** | 2 | Alerts or helpers for one class or spec (label names the spell or class). |
 
 ### Choosing a category

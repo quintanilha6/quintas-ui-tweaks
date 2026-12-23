@@ -22,6 +22,9 @@ The options are grouped like this:
 - **Raid marker panel** (off by default): click a mark to put it on your target
 - **Movable loot roll window**: Shift-drag a roll, or `/quinta loot` to place it
 
+**To-do**
+- **To-do list** (`/quinta todo`): type a task and press Enter to add it, tick it when it's done to erase it
+
 **Class**
 - **Shadow Word: Death kill alert** (priests): an icon pops up when your target is low enough for it to kill, and it isn't on cooldown (`/quinta swd` to move it)
 

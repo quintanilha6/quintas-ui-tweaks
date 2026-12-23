@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.6.0] - 2026-12-23
+
+### Added
+- **To-do list**: `/quinta todo` (or the button in `/quinta`) opens a small window. Type a task and press Enter to add it; tick it when it's done and it disappears. Saved between sessions; drag the window anywhere.
+
 ## [1.5.0] - 2026-11-20
 
 ### Changed

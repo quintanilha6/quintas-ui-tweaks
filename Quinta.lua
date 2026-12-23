@@ -710,6 +710,123 @@ local function SetupDeathAlert()
 end
 
 ---------------------------------------------------------------------------
+-- To-do list: type a task and press Enter to add it, tick it to remove it.
+-- Saved in QuintaDB.todos. Drag the window anywhere.
+---------------------------------------------------------------------------
+local TODO_WIDTH, TODO_ROW_TEXT_WIDTH = 260, 200
+local todoFrame, todoInput, todoEmpty
+local todoRows = {}
+
+local RefreshTodos -- defined below, used by the row checkboxes
+
+local function GetTodoRow(index)
+  local row = todoRows[index]
+  if row then return row end
+
+  row = CreateFrame("Frame", nil, todoFrame)
+  row:SetWidth(TODO_WIDTH - 32)
+  row.check = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
+  row.check:SetSize(24, 24)
+  row.check:SetPoint("TOPLEFT", 0, 0)
+  row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  row.text:SetPoint("TOPLEFT", row.check, "TOPRIGHT", 2, -5)
+  row.text:SetWidth(TODO_ROW_TEXT_WIDTH)
+  row.text:SetJustifyH("LEFT")
+  row.text:SetWordWrap(true)
+  row.check:SetScript("OnClick", function(self)
+    self:SetChecked(false)
+    table.remove(db.todos, row.index) -- done: erase it
+    RefreshTodos()
+  end)
+  todoRows[index] = row
+  return row
+end
+
+RefreshTodos = function()
+  if not todoFrame then return end
+  local y = -62 -- below the title and the input box
+  for i, task in ipairs(db.todos) do
+    local row = GetTodoRow(i)
+    row.index = i
+    row.text:SetText(task)
+    local height = math.max(24, row.text:GetStringHeight() + 10)
+    row:SetHeight(height)
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", 16, y)
+    row:Show()
+    y = y - height
+  end
+  for i = #db.todos + 1, #todoRows do todoRows[i]:Hide() end
+
+  todoEmpty:SetShown(#db.todos == 0)
+  if #db.todos == 0 then y = y - 24 end
+  todoFrame:SetHeight(-y + 14)
+end
+
+local function CreateTodoFrame()
+  todoFrame = CreateFrame("Frame", "QuintaTodoFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate")
+  todoFrame:SetWidth(TODO_WIDTH)
+  todoFrame:SetFrameStrata("DIALOG")
+  todoFrame:SetBackdrop({
+    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+    tile = true, tileSize = 32, edgeSize = 32,
+    insets = { left = 11, right = 12, top = 12, bottom = 11 },
+  })
+  todoFrame:SetMovable(true)
+  todoFrame:EnableMouse(true)
+  todoFrame:RegisterForDrag("LeftButton")
+  todoFrame:SetScript("OnDragStart", todoFrame.StartMoving)
+  todoFrame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    db.todoPos = { self:GetLeft(), self:GetTop() }
+  end)
+  todoFrame:SetClampedToScreen(true)
+  todoFrame:ClearAllPoints()
+  if db.todoPos then
+    todoFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", db.todoPos[1], db.todoPos[2])
+  else
+    todoFrame:SetPoint("CENTER")
+  end
+  todoFrame:Hide()
+  table.insert(UISpecialFrames, "QuintaTodoFrame") -- Escape closes it
+
+  local title = todoFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  title:SetPoint("TOP", 0, -18)
+  title:SetText("To-do")
+
+  local close = CreateFrame("Button", nil, todoFrame, "UIPanelCloseButton")
+  close:SetPoint("TOPRIGHT", -6, -6)
+
+  todoInput = CreateFrame("EditBox", nil, todoFrame, "InputBoxTemplate")
+  todoInput:SetSize(TODO_WIDTH - 44, 20)
+  todoInput:SetPoint("TOPLEFT", 24, -40)
+  todoInput:SetAutoFocus(false)
+  todoInput:SetMaxLetters(200)
+  todoInput:SetScript("OnEnterPressed", function(self)
+    local task = strtrim(self:GetText() or "")
+    if task ~= "" then
+      table.insert(db.todos, task)
+      RefreshTodos()
+    end
+    self:SetText("") -- keep focus so you can type the next one
+  end)
+  todoInput:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+
+  todoEmpty = todoFrame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+  todoEmpty:SetPoint("TOPLEFT", 24, -68)
+  todoEmpty:SetText("Type a task above and press Enter.")
+
+  todoFrame:SetScript("OnShow", RefreshTodos)
+end
+
+local function ToggleTodos()
+  if not todoFrame then CreateTodoFrame() end
+  todoFrame:SetShown(not todoFrame:IsShown())
+  if todoFrame:IsShown() then todoInput:SetFocus() end
+end
+
+---------------------------------------------------------------------------
 -- Settings window (/quinta)
 ---------------------------------------------------------------------------
 local panel
@@ -774,6 +891,11 @@ local SECTIONS = {
           print("|cff33ff99Quinta:|r /reload to put the loot roll window back in its usual spot.")
         end
       end },
+  } },
+
+  { title = "To-do", column = 2, items = {
+    { type = "button", label = "Open to-do list",
+      onClick = function() ToggleTodos() end },
   } },
 
   { title = "Class", column = 2, items = {
@@ -927,6 +1049,7 @@ SlashCmdList.QUINTA = function(msg)
   -- /quinta loot: place the loot roll window; /quinta loot reset: back to default
   local lootCmd = (msg or ""):lower():match("^loot%s*(%a*)")
   if (msg or ""):lower():match("^%s*swd") then ToggleAlertPlacing() return end
+  if (msg or ""):lower():match("^%s*todos?%s*$") then ToggleTodos() return end
   if (msg or ""):lower():match("^%s*ranks?%s*$") then UpgradeActionBarRanks(true) return end
   if lootCmd then
     if lootCmd == "reset" then
@@ -970,6 +1093,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         if db[key] == nil then db[key] = value end
       end
       db.playerBorder, db.borderNudge, db.deathGlow = nil, nil, nil -- removed features
+      db.todos = db.todos or {}
     end
     return
   end
